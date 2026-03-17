@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PoE Bulk Trade Calculator</title>
+    <style>
+        /* Dark theme inspired by Path of Exile UI */
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: #1a1a1a; 
+            color: #e0e0e0; 
+            padding: 40px 20px; 
+            display: flex; 
+            justify-content: center; 
+        }
+        .container { 
+            background-color: #242424; 
+            padding: 25px; 
+            border-radius: 8px; 
+            width: 100%; 
+            max-width: 400px; 
+            box-shadow: 0 8px 16px rgba(0,0,0,0.8); 
+            border: 1px solid #3a3a3a;
+        }
+        h2 { 
+            color: #d4af37; /* PoE Gold */
+            text-align: center; 
+            margin-top: 0; 
+            margin-bottom: 25px;
+            font-weight: 600;
+        }
+        .input-group { 
+            margin-bottom: 15px; 
+        }
+        label { 
+            display: block; 
+            margin-bottom: 8px; 
+            color: #aaa; 
+            font-size: 0.9em;
+        }
+        input { 
+            width: 100%; 
+            padding: 10px; 
+            box-sizing: border-box; 
+            background-color: #111; 
+            color: #fff; 
+            border: 1px solid #555; 
+            border-radius: 4px; 
+            font-size: 1em;
+            outline: none;
+        }
+        input:focus {
+            border-color: #d4af37;
+        }
+        .result { 
+            margin-top: 25px; 
+            padding: 15px; 
+            background-color: #111; 
+            border-left: 4px solid #d4af37; 
+            border-radius: 4px; 
+        }
+        .result p { 
+            margin: 8px 0; 
+            display: flex;
+            justify-content: space-between;
+        }
+        .highlight {
+            color: #d4af37;
+            font-weight: bold;
+        }
+        .trade-string { 
+            font-family: 'Courier New', Courier, monospace; 
+            background: #000; 
+            padding: 12px; 
+            border-radius: 4px; 
+            color: #00ff00; 
+            margin-top: 15px; 
+            text-align: center;
+            font-size: 1.1em;
+        }
+        button { 
+            width: 100%; 
+            padding: 12px; 
+            background-color: #d4af37; 
+            color: #111; 
+            border: none; 
+            border-radius: 4px; 
+            cursor: pointer; 
+            font-weight: bold; 
+            margin-top: 15px; 
+            font-size: 1em;
+            transition: background-color 0.2s;
+        }
+        button:hover { 
+            background-color: #b5952f; 
+        }
+        .error { 
+            color: #ff4d4d; 
+            margin-top: 10px; 
+            display: none; 
+            text-align: center;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Bulk Trade Calculator</h2>
+        
+        <div class="input-group">
+            <label for="totalQuantity">Total Item Quantity (e.g., Lifeforce)</label>
+            <input type="number" id="totalQuantity" placeholder="e.g., 38356" min="0">
+        </div>
+        
+        <div class="input-group">
+            <label for="ratio">Your Ratio (Items per 1 Chaos/Divine)</label>
+            <input type="number" id="ratio" placeholder="e.g., 41" min="1">
+        </div>
+
+        <div id="errorMsg" class="error"></div>
+
+        <div class="result" id="resultBox" style="display: none;">
+            <p>Currency to Receive: <span class="highlight" id="outCurrency">0</span></p>
+            <p>Quantity to List: <span class="highlight" id="outList">0</span></p>
+            <p>Leftover (Remainder): <span class="highlight" id="outRemainder">0</span></p>
+            
+            <div class="trade-string" id="outString">~price 0/0 chaos</div>
+            
+            <button id="copyBtn">Copy Trade Note</button>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const totalInput = document.getElementById('totalQuantity');
+        const ratioInput = document.getElementById('ratio');
+        const resultBox = document.getElementById('resultBox');
+        const errorMsg = document.getElementById('errorMsg');
+        const outCurrency = document.getElementById('outCurrency');
+        const outList = document.getElementById('outList');
+        const outRemainder = document.getElementById('outRemainder');
+        const outString = document.getElementById('outString');
+        const copyBtn = document.getElementById('copyBtn');
+
+        /**
+         * Core logic from Epic 1: Calculates exact trade values
+         */
+        function calculateBulkTrade(totalQuantity, ratio) {
+            if (ratio <= 0) throw new Error("Ratio must be greater than zero.");
+            if (totalQuantity < ratio) {
+                return { currencyToReceive: 0, itemQuantityToList: 0, remainder: totalQuantity };
+            }
+            const currencyToReceive = Math.floor(totalQuantity / ratio);
+            const itemQuantityToList = currencyToReceive * ratio;
+            const remainder = totalQuantity - itemQuantityToList;
+            
+            return { currencyToReceive, itemQuantityToList, remainder };
+        }
+
+        /**
+         * Handles the UI updates whenever the user types
+         */
+        function updateUI() {
+            const total = parseFloat(totalInput.value);
+            const ratio = parseFloat(ratioInput.value);
+
+            // Hide results if inputs are empty or invalid
+            if (isNaN(total) || isNaN(ratio) || total === 0) {
+                resultBox.style.display = 'none';
+                errorMsg.style.display = 'none';
+                return;
+            }
+
+            try {
+                const result = calculateBulkTrade(total, ratio);
+                
+                // Show results, hide errors
+                errorMsg.style.display = 'none';
+                resultBox.style.display = 'block';
+                
+                // Populate data
+                outCurrency.textContent = result.currencyToReceive;
+                outList.textContent = result.itemQuantityToList;
+                outRemainder.textContent = result.remainder;
+                
+                // Format the Path of Exile trade string
+                const tradeStr = `~price ${result.currencyToReceive}/${result.itemQuantityToList} chaos`;
+                outString.textContent = tradeStr;
+            } catch (err) {
+                // Show errors, hide results
+                resultBox.style.display = 'none';
+                errorMsg.textContent = err.message;
+                errorMsg.style.display = 'block';
+            }
+        }
+
+        // Event Listeners for real-time calculation
+        totalInput.addEventListener('input', updateUI);
+        ratioInput.addEventListener('input', updateUI);
+
+        // Clipboard integration (QoL feature)
+        copyBtn.addEventListener('click', () => {
+            navigator.clipboard.writeText(outString.textContent).then(() => {
+                const originalText = copyBtn.textContent;
+                copyBtn.textContent = "Copied to Clipboard!";
+                copyBtn.style.backgroundColor = "#4caf50"; // Green for success
+                copyBtn.style.color = "#fff";
+                
+                // Revert button visual after 1.5 seconds
+                setTimeout(() => {
+                    copyBtn.textContent = originalText;
+                    copyBtn.style.backgroundColor = "#d4af37";
+                    copyBtn.style.color = "#111";
+                }, 1500);
+            });
+        });
+    </script>
+</body>
+</html>
